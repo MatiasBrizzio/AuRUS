@@ -145,6 +145,17 @@ public class Settings {
     /** Allow the genetic operators to drop assumptions entirely (flags {@code -removeA}/{@code -removeAssumptions}, default {@code false}). */
     public static boolean allowAssumptionRemoval = false;
 
+    /**
+     * Mutation may change every section of the specification (flag {@code -all},
+     * default {@code false}). A mutation on the assumption side picks
+     * INITIALLY, REQUIRE or ASSUME uniformly among the non-empty ones (ASSUME
+     * always counts); on the guarantee side PRESET, ASSERT or GUARANTEE.
+     * {@code -removeA} and {@code -removeG} then remove from the picked
+     * section, keeping at least one conjunct on the side. Off, only ASSUME
+     * and GUARANTEE change, as in the published AuRUS.
+     */
+    public static boolean MUTATE_ALL_SECTIONS = false;
+
     /** When false, the two heuristic (non-entailment) mutation branches are
      *  skipped, so every directed mutation is monotone by construction.
      *  Enabled by default: the branches reach parts of the search space no
@@ -333,6 +344,7 @@ public class Settings {
                 ", SAT_SAT_PATTERN='" + SAT_SAT_PATTERN + '\'' +
                 ", SAT_UNSAT_PATTERN='" + SAT_UNSAT_PATTERN + '\'' +
                 ", allowAssumptionRemoval=" + allowAssumptionRemoval +
+                ", MUTATE_ALL_SECTIONS=" + MUTATE_ALL_SECTIONS +
                 ", allowNonTemporalCrossover=" + allowNonTemporalCrossover +
                 ", allowHeuristicMutations=" + allowHeuristicMutations +
                 '}';

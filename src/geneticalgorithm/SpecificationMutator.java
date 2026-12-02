@@ -117,8 +117,14 @@ public class SpecificationMutator {
         Tlsf new_spec = TlsfUtils.fromSpec(spec);
         int random = Settings.RANDOM_GENERATOR.nextInt(100);
         if (random >= Settings.GA_GUARANTEES_PREFERENCE_FACTOR) {
-            // mutate assumptions
-            List<Formula> assumptions = FormulaUtils.splitConjunction(spec.assume());
+            // mutate assumptions: ASSUME, or with -all also INITIALLY or REQUIRE
+            SpecSection section = SpecSection.pick(spec, true);
+            List<Formula> assumptions = section.conjuncts(spec);
+            // Without -all: at least one assumption always remains, as before.
+            // With -all: at least one conjunct remains on the assumption side.
+            boolean canRemove = Settings.MUTATE_ALL_SECTIONS
+                    ? !assumptions.isEmpty() && SpecSection.sideSize(spec, true) > 1
+                    : assumptions.size() > 1;
             if (assumptions.isEmpty())
                 assumptions.add(BooleanConstant.TRUE);
             int index_to_mutate = Settings.RANDOM_GENERATOR.nextInt(assumptions.size());
@@ -131,10 +137,10 @@ public class SpecificationMutator {
             // fitness guard somethingHasBeenRemoved() stops penalising the shorter
             // assumption set once the flag is on.
             if (Settings.allowAssumptionRemoval
-                    && assumptions.size() > 1
+                    && canRemove
                     && Settings.RANDOM_GENERATOR.nextInt(100) < Settings.GA_REMOVE_ASSUMPTION_PROB) {
                 assumptions.remove(index_to_mutate);
-                new_spec = TlsfUtils.change_assume(new_spec, assumptions);
+                new_spec = section.replace(new_spec, assumptions);
                 return new_spec;
             }
 
@@ -168,10 +174,17 @@ public class SpecificationMutator {
             if (new_assumption != BooleanConstant.FALSE) {
                 assumptions.remove(index_to_mutate);
                 assumptions.add(index_to_mutate, new_assumption);
-                new_spec = TlsfUtils.change_assume(new_spec, assumptions);
+                new_spec = section.replace(new_spec, assumptions);
             }
         } else {
-            List<Formula> guarantees = FormulaUtils.splitConjunctions(spec.guarantee());
+            // mutate guarantees: GUARANTEE, or with -all also PRESET or ASSERT
+            SpecSection section = SpecSection.pick(spec, false);
+            List<Formula> guarantees = section.conjuncts(spec);
+            // Without -all: at least one guarantee always remains, as before.
+            // With -all: at least one conjunct remains on the guarantee side.
+            boolean canRemove = Settings.MUTATE_ALL_SECTIONS
+                    ? !guarantees.isEmpty() && SpecSection.sideSize(spec, false) > 1
+                    : guarantees.size() > 1;
             if (guarantees.isEmpty())
                 guarantees.add(BooleanConstant.TRUE);
             int index_to_mutate = Settings.RANDOM_GENERATOR.nextInt(guarantees.size());
@@ -183,10 +196,10 @@ public class SpecificationMutator {
             // fitness function prunes anyway). The fitness guard somethingHasBeenRemoved()
             // already stops penalising the shorter guarantee set once the flag is on.
             if (Settings.allowGuaranteeRemoval
-                    && guarantees.size() > 1
+                    && canRemove
                     && Settings.RANDOM_GENERATOR.nextInt(100) < Settings.GA_REMOVE_GUARANTEE_PROB) {
                 guarantees.remove(index_to_mutate);
-                new_spec = TlsfUtils.change_guarantees(new_spec, guarantees);
+                new_spec = section.replace(new_spec, guarantees);
                 return new_spec;
             }
 
@@ -217,7 +230,7 @@ public class SpecificationMutator {
             if (new_guarantee != BooleanConstant.FALSE) {
                 guarantees.remove(index_to_mutate);
                 guarantees.add(index_to_mutate, new_guarantee);
-                new_spec = TlsfUtils.change_guarantees(new_spec, guarantees);
+                new_spec = section.replace(new_spec, guarantees);
             }
         }
         return new_spec;

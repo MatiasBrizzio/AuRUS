@@ -587,9 +587,14 @@ public class AutomataBasedModelCountingSpecificationFitness implements Fitness<S
      * @return {@code true} iff the candidate violates the addition/removal restrictions
      */
     public boolean somethingHasBeenRemoved(Tlsf original, Tlsf refined) {
-        boolean assumptionAdded = !Settings.allowAssumptionAddition && FormulaUtils.splitConjunction(original.assume()).size() < FormulaUtils.splitConjunction(refined.assume()).size();
-        boolean assumptionRemoved = !Settings.allowAssumptionRemoval && FormulaUtils.splitConjunction(original.assume()).size() > FormulaUtils.splitConjunction(refined.assume()).size();
-        boolean guaranteeRemoved = !Settings.allowGuaranteeRemoval && FormulaUtils.splitConjunctions(original.guarantee()).size() > FormulaUtils.splitConjunctions(refined.guarantee()).size();
+        // Whole sides: INITIALLY, REQUIRE and ASSUME against PRESET, ASSERT and
+        // GUARANTEE. Without -all only ASSUME and GUARANTEE ever change, so this
+        // compares exactly what it compared before.
+        int originalAssumptions = SpecSection.sideSize(original, true);
+        int refinedAssumptions = SpecSection.sideSize(refined, true);
+        boolean assumptionAdded = !Settings.allowAssumptionAddition && originalAssumptions < refinedAssumptions;
+        boolean assumptionRemoved = !Settings.allowAssumptionRemoval && originalAssumptions > refinedAssumptions;
+        boolean guaranteeRemoved = !Settings.allowGuaranteeRemoval && SpecSection.sideSize(original, false) > SpecSection.sideSize(refined, false);
         return assumptionAdded || assumptionRemoved || guaranteeRemoved;
     }
 

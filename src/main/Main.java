@@ -126,6 +126,8 @@ public class Main {
                 bound = parseIntArg("-k", arg.replace("-k=", ""));
             } else if (arg.startsWith("-precise")) {
                 precise = true;
+            } else if (arg.equals("-all")) {
+                Settings.MUTATE_ALL_SECTIONS = true;
             } else if (arg.equals("-strict-monotone")) {
                 allowHeuristicMutations = false;
             } else if (arg.equals("-docker")) {
@@ -500,6 +502,9 @@ public class Main {
         System.out.println("  -GA_random_selector  use a random selector instead of the best selector");
         System.out.println("  -nonTempCrossover    also recombine propositional conjuncts (-ntc); off = temporal-only");
         System.out.println("  -strict-monotone     allow the GA to use heuristics in waeak and streg");
+        System.out.println("  -all                 mutate every section: initial state (INITIALLY/PRESET),");
+        System.out.println("                       invariant (REQUIRE/ASSERT) or ASSUME/GUARANTEE, drawn per");
+        System.out.println("                       mutation; -removeA/-removeG remove from the drawn section");
         System.out.println();
         System.out.println("Fitness function:");
         System.out.println("  -factors=S,SYN,SEM   weights of status, syntactic and semantic distance");
